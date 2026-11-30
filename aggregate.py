@@ -15,6 +15,7 @@ from pipeline import PARAMS  # noqa: E402
 SYS_WINDOW_D = 0.3      # single events seen in >= SYS_MIN_TARGETS other targets at the same time = systematics
 SYS_MIN_TARGETS = 2
 NOVEL_SINGLE_SNR = 9.0  # stricter bar for unlisted single events (red noise at Tmag 14-15)
+MAX_DURATION_FACTOR = 3.0  # periodic: duration must be <= this x the central-transit duration for the star's density
 NOISY_TARGET_SINGLES = 3  # > this many independent single dips above threshold => noise-dominated star
 NOVEL_SINGLE_MAX_DEPTH_PPM = 100000
 
@@ -124,6 +125,7 @@ def main():
     deliv = os.path.join(here, "deliver", f"batch-{b}")
     os.makedirs(os.path.join(deliv, "vetting_plots"), exist_ok=True)
     manifest = list(csv.DictReader(open(os.path.join(here, f"batch-{b}.csv"))))
+    teff = {r["tic_id"]: float(r["teff_k"]) for r in manifest}
     recs = {}
     for r in manifest:
         p = os.path.join(out, "targets", f"{r['tic_id']}.json")
@@ -133,7 +135,8 @@ def main():
     singles = [(tic, c["epoch_btjd"]) for tic, r in recs.items() for c in r["candidates"] if c["transit_type"] == "single"]
     rows, dropped = [], {"systematic_shared_epoch": 0, "near_periodic_transit": 0, "below_novel_single_snr": 0,
                          "periodic_failed_vetting": 0,
-                         "noisy_target_many_single_dips": 0, "single_too_deep_for_planet": 0}
+                         "noisy_target_many_single_dips": 0, "single_too_deep_for_planet": 0,
+                         "periodic_duration_too_long_for_star": 0, "periodic_repeat_or_alias_of_earlier_signal": 0}
     for tic, r in recs.items():
         per = [c for c in r["candidates"] if c["transit_type"] == "periodic"]
         # count this star's independent single dips that survive the cross-target systematics test
@@ -141,6 +144,7 @@ def main():
                sum(1 for (o, e) in singles if o != tic and abs(e - c["epoch_btjd"]) < SYS_WINDOW_D) < SYS_MIN_TARGETS]
         r["n_single_raw"] = len(own)
         kept_single = 0
+        kept_periods = []
         k = 0
         for c in r["candidates"]:
             if c["transit_type"] == "single":
@@ -160,6 +164,16 @@ def main():
                 if kept_single > 3:
                     continue
             else:
+                if c["exofop_status"] == "not_listed":
+                    from pipeline import teff_to_radius
+                    rs = teff_to_radius(teff[tic]); rho = 1.0 / rs ** 2  # M ~ R for M dwarfs -> rho/rho_sun ~ R^-2
+                    tmax_h = 13.0 * (c["period_days"] / 365.25) ** (1 / 3) * rho ** (-1 / 3)
+                    if c["duration_hours"] > MAX_DURATION_FACTOR * tmax_h:
+                        dropped["periodic_duration_too_long_for_star"] += 1; continue
+                    prev = [q for q in kept_periods]
+                    if any(abs(c["period_days"] / q * m - 1) < 0.02 for q in prev for m in (1, 2, 0.5, 3, 1 / 3)):
+                        dropped["periodic_repeat_or_alias_of_earlier_signal"] += 1; continue
+                kept_periods.append(c["period_days"])
                 oe = c.get("odd_even_sigma")
                 if c["exofop_status"] == "not_listed" and ((oe is not None and oe > 3) or c.get("n_transits", 0) < 3):
                     dropped["periodic_failed_vetting"] += 1; continue
@@ -214,6 +228,8 @@ def main():
         method=dict(PARAMS, aggregate=dict(sys_window_days=SYS_WINDOW_D, sys_min_targets=SYS_MIN_TARGETS,
                                            novel_single_snr_min=NOVEL_SINGLE_SNR, noisy_target_max_single_dips=NOISY_TARGET_SINGLES,
                                            novel_single_max_depth_ppm=NOVEL_SINGLE_MAX_DEPTH_PPM,
+                                           periodic_max_duration="<= 3 x 13h (P/365d)^(1/3) (rho*/rho_sun)^(-1/3), rho* ~ R*^-2",
+                                           periodic_alias_rule="drop later signals within 2% of 1x/2x/0.5x/3x/(1/3)x an earlier period",
                                            novel_periodic_requires=">=3 transits with data and odd/even < 3 sigma",
                                            exofop_tables="ExoFOP TOI + CTOI CSV downloaded 2026-11-30",
                                            gaia="Gaia DR3 cone 42 arcsec (astroquery)",
