@@ -147,6 +147,8 @@ def main():
     out = os.path.join(here, "out", f"batch-{b}")
     deliv = os.path.join(here, "deliver", f"batch-{b}")
     os.makedirs(os.path.join(deliv, "vetting_plots"), exist_ok=True)
+    for old_png in glob.glob(os.path.join(deliv, "vetting_plots", "*.png")):
+        os.remove(old_png)  # plots of candidates from an earlier run must not linger
     manifest = list(csv.DictReader(open(os.path.join(here, f"batch-{b}.csv"))))
     teff = {r["tic_id"]: float(r["teff_k"]) for r in manifest}
     recs = {}
@@ -220,7 +222,7 @@ def main():
                 odd_even_sigma=None if c.get("odd_even_sigma") is None else round(c["odd_even_sigma"], 2),
                 centroid_offset_arcsec=None if c.get("centroid_offset_arcsec") is None else round(c["centroid_offset_arcsec"], 2),
                 triceratops_fpp=None, triceratops_nfpp=None, exofop_status=c["exofop_status"],
-                repro_command=f"python pipeline.py batch-{b}.csv out/batch-{b} --tic {tic} --workers 1 && python aggregate.py {b}",
+                repro_command=f"git clone https://github.com/mmajjd926-netizen/tess-mdwarf-transit-scan && cd tess-mdwarf-transit-scan && pip install -r requirements.txt && python pipeline.py batch-{b}.csv out/batch-{b} --tic {tic} --workers 1 && python aggregate.py {b}",
             ))
     # vetting plots + gaia for not_listed
     tri_path = os.path.join(out, "triceratops.json")

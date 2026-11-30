@@ -69,6 +69,8 @@
   "periodic_sde_min": 8.0,
   "strong_snr": 15.0,
   "strong_sde_min": 6.0,
+  "short_baseline_snr": 10.0,
+  "short_baseline_sde_min": 5.0,
   "single_durations_hours": [
    1.0,
    2.0,
