@@ -19,6 +19,8 @@ PARAMS = dict(
     bin_minutes=10.0,
     detrend=dict(method="biweight", window_length_days=1.0, edge_cutoff_days=0.25, break_tolerance_days=0.5),
     flare_clip_sigma_upper=3.0,
+    max_sector_mad=0.05,
+    min_valid_flux=0.6,  # >40% dips: bad cadences (no planet transit is that deep on an M dwarf)
     season_gap_days=60.0,
     bls_period_min_days=0.5,
     bls_period_max_days=30.0,
@@ -27,6 +29,10 @@ PARAMS = dict(
     full_baseline_bls_max_points=30000,
     periodic_snr_min=7.0,
     periodic_sde_min=8.0,
+    strong_snr=15.0,      # very high-SNR signals in 1-3 sectors (few transits) have intrinsically low SDE
+    strong_sde_min=6.0,
+    short_baseline_snr=10.0,
+    short_baseline_sde_min=5.0,
     single_durations_hours=[1.0, 2.0, 3.0, 4.5, 6.0, 9.0],
     single_snr_min=7.0,
     single_edge_exclusion_days=0.3,
@@ -146,7 +152,9 @@ def prepare(segs):
         ok = np.isfinite(fl)
         t, fl, e, c1, c2 = t[ok], fl[ok], e[ok], c1[ok], c2[ok]
         mad = 1.4826 * np.nanmedian(np.abs(fl - np.nanmedian(fl)))
-        ok = fl < 1 + PARAMS["flare_clip_sigma_upper"] * mad
+        if not np.isfinite(mad) or mad > PARAMS["max_sector_mad"]:
+            continue  # sector too noisy to hold any planetary transit (bad FFI extraction / blended aperture)
+        ok = (fl < 1 + PARAMS["flare_clip_sigma_upper"] * mad) & (fl > PARAMS["min_valid_flux"])
         T.append(t[ok]); F.append(fl[ok]); E.append(np.full(ok.sum(), mad)); C1.append(c1[ok]); C2.append(c2[ok])
         S.append(np.full(ok.sum(), s["sector"]))
     if not T:
@@ -353,7 +361,11 @@ def analyse(tic, teff, outdir, here):
             sig = 1.4826 * np.median(np.abs(f[~mask & ~intr] - 1))
             snr = depth / sig * np.sqrt(max(intr.sum(), 1))
             ntr = len(np.unique(np.round((t[intr] - t0) / P)))
-            if snr < PARAMS["periodic_snr_min"] or r["sde"] < PARAMS["periodic_sde_min"] or ntr < 2 or depth <= 0:
+            sde_ok = (r["sde"] >= PARAMS["periodic_sde_min"]
+                      or (snr >= PARAMS["strong_snr"] and r["sde"] >= PARAMS["strong_sde_min"])
+                      # 1-3 sectors: few transits per signal, so the SDE of a real planet is intrinsically low
+                      or (len(rec["sectors"]) <= 3 and snr >= PARAMS["short_baseline_snr"] and r["sde"] >= PARAMS["short_baseline_sde_min"]))
+            if snr < PARAMS["periodic_snr_min"] or not sde_ok or ntr < 2 or depth <= 0:
                 break
             oe, shape = shape_and_oddeven(t[~mask], f[~mask], P, t0, dur)
             cen = centroid_offset(D, intr)

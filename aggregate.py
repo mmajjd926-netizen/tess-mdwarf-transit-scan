@@ -20,6 +20,29 @@ NOISY_TARGET_SINGLES = 3  # > this many independent single dips above threshold 
 NOVEL_SINGLE_MAX_DEPTH_PPM = 100000
 
 
+
+def _catalog_periods():
+    """TIC -> list of catalogued periods (TOI + CTOI); used so that only signals matching a catalogued
+    planet inherit known_toi / known_ctoi, while extra signals on a known host are vetted as new."""
+    out = {}
+    here = os.path.dirname(os.path.abspath(__file__))
+    for name in ("toi.csv", "ctoi.csv"):
+        p = os.path.join(here, name)
+        if not os.path.exists(p):
+            continue
+        for r in csv.DictReader(open(p)):
+            tic = (r.get("TIC ID") or "").strip()
+            try:
+                per = float(r.get("Period (days)") or r.get("Period (Days)") or "nan")
+            except ValueError:
+                per = float("nan")
+            out.setdefault(tic, []).append(per)
+    return out
+
+
+def _matches_catalog(P, cat):
+    return any(np.isfinite(q) and q > 0 and abs(P / q * m - 1) < 0.01 for q in cat for m in (1, 2, 0.5, 3, 1 / 3))
+
 def gaia_neighbors(tic):
     from astroquery.mast import Catalogs
     from astroquery.gaia import Gaia
@@ -135,8 +158,9 @@ def main():
     singles = [(tic, c["epoch_btjd"]) for tic, r in recs.items() for c in r["candidates"] if c["transit_type"] == "single"]
     rows, dropped = [], {"systematic_shared_epoch": 0, "near_periodic_transit": 0, "below_novel_single_snr": 0,
                          "periodic_failed_vetting": 0,
-                         "noisy_target_many_single_dips": 0, "single_too_deep_for_planet": 0, "single_duration_at_grid_edge": 0,
+                         "noisy_target_many_single_dips": 0, "single_too_deep_for_planet": 0, "single_duration_at_grid_edge": 0, "periodic_too_deep_for_planet": 0,
                          "periodic_duration_too_long_for_star": 0, "periodic_repeat_or_alias_of_earlier_signal": 0}
+    catp = _catalog_periods()
     for tic, r in recs.items():
         per = [c for c in r["candidates"] if c["transit_type"] == "periodic"]
         # count this star's independent single dips that survive the cross-target systematics test
@@ -148,6 +172,7 @@ def main():
         k = 0
         for c in r["candidates"]:
             if c["transit_type"] == "single":
+                c["exofop_status"] = "not_listed" if c["exofop_status"] != "not_listed" else c["exofop_status"]  # a lone dip is not the catalogued periodic planet
                 shared = sum(1 for (o, e) in singles if o != tic and abs(e - c["epoch_btjd"]) < SYS_WINDOW_D)
                 if shared >= SYS_MIN_TARGETS:
                     dropped["systematic_shared_epoch"] += 1; continue
@@ -168,6 +193,10 @@ def main():
                 if kept_single > 3:
                     continue
             else:
+                if c["exofop_status"] != "not_listed" and not _matches_catalog(c["period_days"], catp.get(str(tic), [])):
+                    c["exofop_status"] = "not_listed"  # extra signal on a known host: vet it like any new signal
+                if c["exofop_status"] == "not_listed" and c["depth_ppm"] > NOVEL_SINGLE_MAX_DEPTH_PPM:
+                    dropped["periodic_too_deep_for_planet"] += 1; continue
                 if c["exofop_status"] == "not_listed":
                     from pipeline import teff_to_radius
                     rs = teff_to_radius(teff[tic]); rho = 1.0 / rs ** 2  # M ~ R for M dwarfs -> rho/rho_sun ~ R^-2
