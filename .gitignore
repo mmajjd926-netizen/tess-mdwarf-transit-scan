@@ -1,0 +1,6 @@
+venv/
+out/
+*.pyc
+__pycache__/
+toi.csv
+ctoi.csv
