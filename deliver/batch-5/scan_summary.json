@@ -1,0 +1,105 @@
+{
+ "batch": 5,
+ "targets_in_manifest": 202,
+ "targets_processed": 202,
+ "targets_with_data": 198,
+ "targets_no_data": 0,
+ "targets_failed": 4,
+ "targets_not_run": 0,
+ "sectors_stitched_total": 7589,
+ "sectors_per_target_median": 39.5,
+ "products_used": {
+  "SPOC": 361,
+  "TESS-SPOC": 1912,
+  "QLP": 2742
+ },
+ "runtime_s_total": 30955.9,
+ "candidates_reported": 30,
+ "candidates_by_status": {
+  "not_listed": 28,
+  "known_toi": 2,
+  "known_ctoi": 0
+ },
+ "dropped_in_vetting": {
+  "systematic_shared_epoch": 848,
+  "near_periodic_transit": 0,
+  "below_novel_single_snr": 42,
+  "periodic_failed_vetting": 14,
+  "noisy_target_many_single_dips": 10,
+  "single_too_deep_for_planet": 11,
+  "single_duration_at_grid_edge": 9,
+  "periodic_too_deep_for_planet": 0,
+  "periodic_duration_too_long_for_star": 46,
+  "periodic_repeat_or_alias_of_earlier_signal": 3
+ },
+ "failures": {
+  "233577618": "TimeoutError('Timeout limit of 600 exceeded.')",
+  "229776885": "TimeoutError('Timeout limit of 600 exceeded.')",
+  "229708049": "TimeoutError('Timeout limit of 600 exceeded.')",
+  "230014059": "TimeoutError('Timeout limit of 600 exceeded.')"
+ },
+ "method": {
+  "products_priority": [
+   "SPOC(120s)",
+   "TESS-SPOC",
+   "QLP",
+   "TARS (read directly: TIME/FLUX only)"
+  ],
+  "quality_bitmask": "default",
+  "bin_minutes": 10.0,
+  "detrend": {
+   "method": "biweight",
+   "window_length_days": 1.0,
+   "edge_cutoff_days": 0.25,
+   "break_tolerance_days": 0.5
+  },
+  "flare_clip_sigma_upper": 3.0,
+  "max_sector_mad": 0.05,
+  "min_valid_flux": 0.6,
+  "season_gap_days": 60.0,
+  "bls_period_min_days": 0.5,
+  "bls_period_max_days": 30.0,
+  "bls_durations_hours": [
+   0.75,
+   1.0,
+   1.5,
+   2.0,
+   3.0,
+   4.5,
+   6.0
+  ],
+  "bls_oversample": 2,
+  "full_baseline_bls_max_points": 30000,
+  "periodic_snr_min": 7.0,
+  "periodic_sde_min": 8.0,
+  "strong_snr": 15.0,
+  "strong_sde_min": 6.0,
+  "short_baseline_snr": 10.0,
+  "short_baseline_sde_min": 5.0,
+  "single_durations_hours": [
+   1.0,
+   2.0,
+   3.0,
+   4.5,
+   6.0,
+   9.0
+  ],
+  "single_snr_min": 7.0,
+  "single_edge_exclusion_days": 0.3,
+  "single_min_coverage": 0.7,
+  "max_planets_per_target": 3,
+  "aggregate": {
+   "sys_window_days": 1.0,
+   "sys_min_targets": 2,
+   "novel_single_snr_min": 9.0,
+   "noisy_target_max_single_dips": 3,
+   "novel_single_max_depth_ppm": 100000,
+   "periodic_max_duration": "<= 3 x 13h (P/365d)^(1/3) (rho*/rho_sun)^(-1/3), rho* ~ R*^-2",
+   "periodic_alias_rule": "drop later signals within 2% of 1x/2x/0.5x/3x/(1/3)x an earlier period",
+   "novel_periodic_requires": ">=3 transits with data and odd/even < 3 sigma",
+   "exofop_tables": "ExoFOP TOI + CTOI CSV downloaded 2026-11-30",
+   "gaia": "Gaia DR3 cone 42 arcsec (astroquery)",
+   "radius": "Rp = sqrt(depth) * R* (Mann-like Teff-R relation)"
+  }
+ }
+}
