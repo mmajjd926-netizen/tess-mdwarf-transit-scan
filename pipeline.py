@@ -24,6 +24,7 @@ PARAMS = dict(
     bls_period_max_days=30.0,
     bls_durations_hours=[0.75, 1.0, 1.5, 2.0, 3.0, 4.5, 6.0],
     bls_oversample=2,
+    full_baseline_bls_max_points=30000,
     periodic_snr_min=7.0,
     periodic_sde_min=8.0,
     single_durations_hours=[1.0, 2.0, 3.0, 4.5, 6.0, 9.0],
@@ -188,6 +189,16 @@ def bls_search(t, f, e, mask):
         if pmax <= pmin:
             continue
         r = _bls_grid(tt[a:b], ff[a:b], ee[a:b], pmin, pmax, durs, span)
+        pw = r.power
+        sde = (pw.max() - np.median(pw)) / (np.std(pw) + 1e-12)
+        k = int(np.argmax(pw))
+        if best is None or sde > best["sde"]:
+            best = dict(P=float(r.period[k]), dur=float(r.duration[k]), sde=float(sde))
+    if len(bounds) > 2 and len(tt) <= PARAMS["full_baseline_bls_max_points"]:
+        # sparse multi-season coverage (e.g. 5 scattered sectors): each season alone holds too few
+        # transits, so also search the whole stitched baseline at once and keep the stronger peak
+        span = tt.max() - tt.min()
+        r = _bls_grid(tt, ff, ee, pmin, PARAMS["bls_period_max_days"], durs, span)
         pw = r.power
         sde = (pw.max() - np.median(pw)) / (np.std(pw) + 1e-12)
         k = int(np.argmax(pw))

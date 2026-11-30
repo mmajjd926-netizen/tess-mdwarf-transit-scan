@@ -12,7 +12,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 from pipeline import PARAMS  # noqa: E402
 
-SYS_WINDOW_D = 0.3      # single events seen in >= SYS_MIN_TARGETS other targets at the same time = systematics
+SYS_WINDOW_D = float(os.environ.get("SYS_WINDOW_D", "1.0"))  # single events seen in >= SYS_MIN_TARGETS other targets within this window = FFI systematics (scattered light, momentum dumps)
 SYS_MIN_TARGETS = 2
 NOVEL_SINGLE_SNR = 9.0  # stricter bar for unlisted single events (red noise at Tmag 14-15)
 MAX_DURATION_FACTOR = 3.0  # periodic: duration must be <= this x the central-transit duration for the star's density
@@ -135,7 +135,7 @@ def main():
     singles = [(tic, c["epoch_btjd"]) for tic, r in recs.items() for c in r["candidates"] if c["transit_type"] == "single"]
     rows, dropped = [], {"systematic_shared_epoch": 0, "near_periodic_transit": 0, "below_novel_single_snr": 0,
                          "periodic_failed_vetting": 0,
-                         "noisy_target_many_single_dips": 0, "single_too_deep_for_planet": 0,
+                         "noisy_target_many_single_dips": 0, "single_too_deep_for_planet": 0, "single_duration_at_grid_edge": 0,
                          "periodic_duration_too_long_for_star": 0, "periodic_repeat_or_alias_of_earlier_signal": 0}
     for tic, r in recs.items():
         per = [c for c in r["candidates"] if c["transit_type"] == "periodic"]
@@ -160,6 +160,10 @@ def main():
                     dropped["noisy_target_many_single_dips"] += 1; continue
                 if c["exofop_status"] == "not_listed" and c["depth_ppm"] > NOVEL_SINGLE_MAX_DEPTH_PPM:
                     dropped["single_too_deep_for_planet"] += 1; continue
+                if c["exofop_status"] == "not_listed" and c["duration_hours"] >= max(PARAMS["single_durations_hours"]):
+                    # best box at the grid edge: event is longer than ~9 h, which for an M dwarf (rho >~ 5 rho_sun)
+                    # needs P >~ 5 yr; in FFI data these are scattered-light ramps, not transits
+                    dropped["single_duration_at_grid_edge"] += 1; continue
                 kept_single += 1
                 if kept_single > 3:
                     continue
