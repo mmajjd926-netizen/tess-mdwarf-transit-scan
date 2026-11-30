@@ -354,7 +354,7 @@ def analyse(tic, teff, outdir, here):
             mask |= np.abs(ph) < dur  # mask 2x duration and iterate
         sev = single_scan(D, mask, cadence)
         rec["n_single_raw"] = len(sev)
-        for s_, c, dur, dep, n in sev[:3]:
+        for s_, c, dur, dep, n in sev:  # all (<= 10); aggregate.py removes shared-epoch systematics, keeps top 3
             intr = np.abs(t - c) < dur / 2
             rec["candidates"].append(dict(transit_type="single", epoch_btjd=c, period_days=None, duration_hours=dur * 24,
                                           depth_ppm=dep * 1e6, snr=s_, n_points=n,

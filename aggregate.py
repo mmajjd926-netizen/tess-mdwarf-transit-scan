@@ -136,6 +136,11 @@ def main():
                          "noisy_target_many_single_dips": 0, "single_too_deep_for_planet": 0}
     for tic, r in recs.items():
         per = [c for c in r["candidates"] if c["transit_type"] == "periodic"]
+        # count this star's independent single dips that survive the cross-target systematics test
+        own = [c for c in r["candidates"] if c["transit_type"] == "single" and
+               sum(1 for (o, e) in singles if o != tic and abs(e - c["epoch_btjd"]) < SYS_WINDOW_D) < SYS_MIN_TARGETS]
+        r["n_single_raw"] = len(own)
+        kept_single = 0
         k = 0
         for c in r["candidates"]:
             if c["transit_type"] == "single":
@@ -151,6 +156,9 @@ def main():
                     dropped["noisy_target_many_single_dips"] += 1; continue
                 if c["exofop_status"] == "not_listed" and c["depth_ppm"] > NOVEL_SINGLE_MAX_DEPTH_PPM:
                     dropped["single_too_deep_for_planet"] += 1; continue
+                kept_single += 1
+                if kept_single > 3:
+                    continue
             else:
                 oe = c.get("odd_even_sigma")
                 if c["exofop_status"] == "not_listed" and ((oe is not None and oe > 3) or c.get("n_transits", 0) < 3):
