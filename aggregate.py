@@ -26,16 +26,27 @@ def gaia_neighbors(tic):
     from astropy.coordinates import SkyCoord
     row = Catalogs.query_criteria(catalog="Tic", ID=int(tic))[0]
     c = SkyCoord(float(row["ra"]), float(row["dec"]), unit="deg")
-    Gaia.ROW_LIMIT = 200
-    j = Gaia.cone_search_async(c, radius=42 * u.arcsec, columns=["source_id", "ra", "dec", "phot_g_mean_mag"])
-    t = j.get_results()
+    try:
+        Gaia.ROW_LIMIT = 200
+        t = Gaia.cone_search_async(c, radius=42 * u.arcsec, columns=["source_id", "ra", "dec", "phot_g_mean_mag"]).get_results()
+        src = "ESA Gaia archive"
+    except Exception:  # ESA archive down -> Gaia DR3 mirror hosted at MAST
+        t = Catalogs.query_region(c, radius=42 * u.arcsec, catalog="Gaia", version=3)
+        src = "MAST Gaia DR3 mirror"
     out = []
     for r in t:
         s = SkyCoord(float(r["ra"]), float(r["dec"]), unit="deg")
         out.append(dict(source_id=str(r["source_id"]), sep_arcsec=float(c.separation(s).arcsec),
                         dra=float((s.ra.deg - c.ra.deg) * np.cos(c.dec.rad) * 3600), ddec=float((s.dec.deg - c.dec.deg) * 3600),
                         g=float(r["phot_g_mean_mag"]) if np.isfinite(r["phot_g_mean_mag"]) else None))
-    return dict(ra=float(row["ra"]), dec=float(row["dec"]), tmag=float(row["Tmag"]), neighbors=out)
+    tm = float(row["Tmag"])
+    near = [o for o in out if o["sep_arcsec"] < 10 and o["g"] is not None]
+    if near:  # TIC coordinates are epoch 2000; nearby M dwarfs move several arcsec -> match on brightness too
+        tgt = min(near, key=lambda o: abs(o["g"] - (tm + 1.0)) + 0.1 * o["sep_arcsec"])
+        for o in out:
+            o["is_target"] = o is tgt
+    return dict(ra=float(row["ra"]), dec=float(row["dec"]), tmag=tm, source=src, neighbors=out,
+                n_neighbors_excl_target=len([o for o in out if not o.get("is_target")]))
 
 
 def plot(cand, lcfile, gaia, path):
@@ -95,8 +106,8 @@ def plot(cand, lcfile, gaia, path):
         a.add_patch(circ)
         for nb in gaia["neighbors"]:
             g = nb["g"] or 21
-            a.scatter(nb["dra"], nb["ddec"], s=max(4, (21 - g) * 12), color="r" if nb["sep_arcsec"] < 1 else "b", alpha=0.7)
-            if nb["sep_arcsec"] >= 1:
+            a.scatter(nb["dra"], nb["ddec"], s=max(4, (21 - g) * 12), color="r" if nb.get("is_target") else "b", alpha=0.7)
+            if not nb.get("is_target"):
                 a.annotate(f"G={g:.1f}", (nb["dra"], nb["ddec"]), fontsize=7)
         a.set_xlim(-45, 45); a.set_ylim(-45, 45); a.set_aspect("equal")
         a.set(title=f"Gaia DR3 sources within 42\" ({len(gaia['neighbors'])}); red = target", xlabel="dRA [arcsec]", ylabel="dDec [arcsec]")
