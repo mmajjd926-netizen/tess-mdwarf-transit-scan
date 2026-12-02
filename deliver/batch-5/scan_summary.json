@@ -2,41 +2,38 @@
  "batch": 5,
  "targets_in_manifest": 202,
  "targets_processed": 202,
- "targets_with_data": 198,
+ "targets_with_data": 201,
  "targets_no_data": 0,
- "targets_failed": 4,
+ "targets_failed": 1,
  "targets_not_run": 0,
- "sectors_stitched_total": 7589,
- "sectors_per_target_median": 39.5,
+ "sectors_stitched_total": 7708,
+ "sectors_per_target_median": 40.0,
  "products_used": {
   "SPOC": 361,
   "TESS-SPOC": 1912,
-  "QLP": 2742
+  "QLP": 2827
  },
- "runtime_s_total": 30955.9,
- "candidates_reported": 30,
+ "runtime_s_total": 28751.0,
+ "candidates_reported": 34,
  "candidates_by_status": {
-  "not_listed": 28,
+  "not_listed": 32,
   "known_toi": 2,
   "known_ctoi": 0
  },
  "dropped_in_vetting": {
-  "systematic_shared_epoch": 848,
+  "systematic_shared_epoch": 872,
   "near_periodic_transit": 0,
-  "below_novel_single_snr": 42,
-  "periodic_failed_vetting": 14,
-  "noisy_target_many_single_dips": 10,
-  "single_too_deep_for_planet": 11,
+  "below_novel_single_snr": 35,
+  "periodic_failed_vetting": 10,
+  "noisy_target_many_single_dips": 8,
+  "single_too_deep_for_planet": 5,
   "single_duration_at_grid_edge": 9,
   "periodic_too_deep_for_planet": 0,
-  "periodic_duration_too_long_for_star": 46,
-  "periodic_repeat_or_alias_of_earlier_signal": 3
+  "periodic_duration_too_long_for_star": 50,
+  "periodic_repeat_or_alias_of_earlier_signal": 1
  },
  "failures": {
-  "233577618": "TimeoutError('Timeout limit of 600 exceeded.')",
-  "229776885": "TimeoutError('Timeout limit of 600 exceeded.')",
-  "229708049": "TimeoutError('Timeout limit of 600 exceeded.')",
-  "230014059": "TimeoutError('Timeout limit of 600 exceeded.')"
+  "219851943": "too_few_points"
  },
  "method": {
   "products_priority": [
