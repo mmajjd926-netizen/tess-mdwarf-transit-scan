@@ -13,23 +13,23 @@
   "TESS-SPOC": 1502,
   "QLP": 2945
  },
- "runtime_s_total": 28907.8,
- "candidates_reported": 15,
+ "runtime_s_total": 33876.4,
+ "candidates_reported": 16,
  "candidates_by_status": {
-  "not_listed": 13,
+  "not_listed": 14,
   "known_toi": 2,
   "known_ctoi": 0
  },
  "dropped_in_vetting": {
-  "systematic_shared_epoch": 840,
+  "systematic_shared_epoch": 842,
   "near_periodic_transit": 0,
-  "below_novel_single_snr": 31,
-  "periodic_failed_vetting": 12,
+  "below_novel_single_snr": 30,
+  "periodic_failed_vetting": 10,
   "noisy_target_many_single_dips": 11,
-  "single_too_deep_for_planet": 9,
-  "single_duration_at_grid_edge": 10,
-  "periodic_too_deep_for_planet": 2,
-  "periodic_duration_too_long_for_star": 68,
+  "single_too_deep_for_planet": 6,
+  "single_duration_at_grid_edge": 11,
+  "periodic_too_deep_for_planet": 1,
+  "periodic_duration_too_long_for_star": 71,
   "periodic_repeat_or_alias_of_earlier_signal": 3
  },
  "failures": {},
